@@ -20,7 +20,7 @@ public class Police {
     private String fullName;
 
     private String badgeNumber;
-
+    @Column(name = "police_rank")
     private String rank;
 
     @OneToMany(mappedBy = "police", cascade = CascadeType.ALL)

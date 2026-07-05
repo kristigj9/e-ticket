@@ -24,7 +24,7 @@
                       value="root"/>
 
             <property name="jakarta.persistence.jdbc.password"
-                      value="PASSWORDI_YT"/>
+                      value="Kristi2025!"/>
 
             <property name="hibernate.hbm2ddl.auto"
                       value="update"/>
