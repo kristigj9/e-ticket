@@ -1,5 +1,6 @@
 package org.internship.repository;
 
+
 import jakarta.persistence.EntityManager;
 import org.internship.entity.Police;
 
@@ -7,29 +8,35 @@ import java.util.List;
 
 public class PoliceRepo {
 
-    public static void create(EntityManager em, Police police) {
+    private final EntityManager em;
+
+    public PoliceRepo(EntityManager em) {
+        this.em = em;
+    }
+
+    public void create(Police police) {
         em.getTransaction().begin();
         em.persist(police);
         em.getTransaction().commit();
     }
 
-    public static Police findById(EntityManager em, Long id) {
+    public Police findById(Long id) {
         return em.find(Police.class, id);
     }
 
-    public static List<Police> findAll(EntityManager em) {
+    public List<Police> findAll() {
         return em.createQuery("FROM Police", Police.class).getResultList();
     }
 
-    public static void update(EntityManager em, Police police) {
+    public void update(Police police) {
         em.getTransaction().begin();
         em.merge(police);
         em.getTransaction().commit();
     }
 
-    public static void delete(EntityManager em, Long id) {
+    public void delete(Long id) {
 
-        Police police = em.find(Police.class, id);
+        Police police = findById(id);
 
         if (police != null) {
             em.getTransaction().begin();

@@ -7,29 +7,35 @@ import java.util.List;
 
 public class UserRepo {
 
-    public static void create(EntityManager em, User user) {
+    private final EntityManager em;
+
+    public UserRepo(EntityManager em) {
+        this.em = em;
+    }
+
+    public void create(User user) {
         em.getTransaction().begin();
         em.persist(user);
         em.getTransaction().commit();
     }
 
-    public static User findById(EntityManager em, Long id) {
+    public User findById(Long id) {
         return em.find(User.class, id);
     }
 
-    public static List<User> findAll(EntityManager em) {
+    public List<User> findAll() {
         return em.createQuery("FROM User", User.class).getResultList();
     }
 
-    public static void update(EntityManager em, User user) {
+    public void update(User user) {
         em.getTransaction().begin();
         em.merge(user);
         em.getTransaction().commit();
     }
 
-    public static void delete(EntityManager em, Long id) {
+    public void delete(Long id) {
 
-        User user = em.find(User.class, id);
+        User user = findById(id);
 
         if (user != null) {
             em.getTransaction().begin();
@@ -38,10 +44,11 @@ public class UserRepo {
         }
     }
 
-    public static User findByUsername(EntityManager em, String username) {
+    public User findByUsername(String username) {
 
         return em.createQuery(
-                        "FROM User u WHERE u.username = :username", User.class)
+                        "FROM User u WHERE u.username = :username",
+                        User.class)
                 .setParameter("username", username)
                 .getResultStream()
                 .findFirst()

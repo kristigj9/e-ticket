@@ -7,28 +7,35 @@ import java.util.List;
 
 public class CitizensRepo {
 
-    public static void create(EntityManager em, Citizen citizen) {
+    private final EntityManager em;
+
+    public CitizensRepo(EntityManager em) {
+        this.em = em;
+    }
+
+    public void create(Citizen citizen) {
         em.getTransaction().begin();
         em.persist(citizen);
         em.getTransaction().commit();
     }
 
-    public static Citizen findById(EntityManager em, Long id) {
+    public Citizen findById(Long id) {
         return em.find(Citizen.class, id);
     }
 
-    public static List<Citizen> findAll(EntityManager em) {
+    public List<Citizen> findAll() {
         return em.createQuery("FROM Citizen", Citizen.class).getResultList();
     }
 
-    public static void update(EntityManager em, Citizen citizen) {
+    public void update(Citizen citizen) {
         em.getTransaction().begin();
         em.merge(citizen);
         em.getTransaction().commit();
     }
 
-    public static void delete(EntityManager em, Long id) {
-        Citizen citizen = em.find(Citizen.class, id);
+    public void delete(Long id) {
+
+        Citizen citizen = findById(id);
 
         if (citizen != null) {
             em.getTransaction().begin();

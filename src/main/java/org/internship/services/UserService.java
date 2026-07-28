@@ -1,33 +1,50 @@
 package org.internship.services;
 
-import jakarta.persistence.EntityManager;
 import org.internship.entity.User;
 import org.internship.repository.UserRepo;
 
+import java.util.List;
+
 public class UserService {
 
-    public static void createUser(EntityManager em, User user) {
-        UserRepo.create(em, user);
+    private final UserRepo userRepo;
+
+    public UserService(UserRepo userRepo) {
+        this.userRepo = userRepo;
+    }
+
+    public void createUser(User user) {
+        userRepo.create(user);
         System.out.println("User created successfully.");
     }
 
-    public static User findUserById(EntityManager em, Long id) {
-        return UserRepo.findById(em, id);
+    public User findUserById(Long id) {
+        return userRepo.findById(id);
     }
 
-    public static void updateUser(EntityManager em, User user) {
-        UserRepo.update(em, user);
+    public List<User> getAllUsers() {
+        return userRepo.findAll();
+    }
+
+    public void updateUser(User user) {
+        userRepo.update(user);
         System.out.println("User updated successfully.");
     }
 
-    public static void deleteUser(EntityManager em, Long id) {
-        UserRepo.delete(em, id);
+    public void deleteUser(Long id) {
+        User user = userRepo.findById(id);
+
+        if (user == null) {
+            System.out.println("User not found.");
+            return;
+        }
+
+        userRepo.delete(id);
         System.out.println("User deleted successfully.");
     }
 
-    public static User login(EntityManager em, String username, String password) {
-
-        User user = UserRepo.findByUsername(em, username);
+    public User login(String username, String password) {
+        User user = userRepo.findByUsername(username);
 
         if (user == null) {
             System.out.println("Username not found.");

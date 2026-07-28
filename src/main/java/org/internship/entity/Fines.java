@@ -15,11 +15,8 @@ public class Fines {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     private String reason;
-
     private Double amount;
-
     private LocalDate fineDate;
 
     @Enumerated(EnumType.STRING)

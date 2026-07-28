@@ -2,8 +2,11 @@ package org.internship;
 
 import jakarta.persistence.EntityManager;
 import org.internship.entity.*;
+import org.internship.repository.*;
 import org.internship.services.*;
 import org.internship.util.HibernateUtil;
+
+import java.util.List;
 
 public class Main {
 
@@ -11,10 +14,36 @@ public class Main {
 
         EntityManager em = HibernateUtil.getEntityManager();
 
+        CitizensRepo citizensRepo = new CitizensRepo(em);
+        VehicleRepo vehicleRepo = new VehicleRepo(em);
+        PoliceRepo policeRepo = new PoliceRepo(em);
+        FinesRepo finesRepo = new FinesRepo(em);
+        UserRepo userRepo = new UserRepo(em);
+
+        CitizenService citizenService =
+                new CitizenService(citizensRepo);
+
+        VehicleService vehicleService =
+                new VehicleService(vehicleRepo, citizensRepo);
+
+        PoliceService policeService =
+                new PoliceService(policeRepo);
+
+        UserService userService =
+                new UserService(userRepo);
+
+        FinesService finesService =
+                new FinesService(
+                        finesRepo,
+                        citizensRepo,
+                        vehicleRepo,
+                        policeRepo
+                );
+
         try {
 
             // ===============================
-            // 1. Create two police officers
+            // 1. Create users
             // ===============================
 
             User user1 = new User();
@@ -27,8 +56,24 @@ public class Main {
             user2.setPassword("1234");
             user2.setRole(Role.POLICE);
 
-            UserService.createUser(em, user1);
-            UserService.createUser(em, user2);
+            User user3 = new User();
+            user3.setUsername("citizen1");
+            user3.setPassword("1234");
+            user3.setRole(Role.CITIZEN);
+
+            User user4 = new User();
+            user4.setUsername("citizen2");
+            user4.setPassword("1234");
+            user4.setRole(Role.CITIZEN);
+
+            userService.createUser(user1);
+            userService.createUser(user2);
+            userService.createUser(user3);
+            userService.createUser(user4);
+
+            // ===============================
+            // 2. Create police officers
+            // ===============================
 
             Police police1 = new Police();
             police1.setFullName("John Smith");
@@ -42,34 +87,36 @@ public class Main {
             police2.setRank("Officer");
             police2.setUser(user2);
 
-            PoliceService.createPolice(em, police1);
-            PoliceService.createPolice(em, police2);
+            policeService.createPolice(police1);
+            policeService.createPolice(police2);
 
             // ===============================
-            // 2. Create three citizens
+            // 3. Create citizens
             // ===============================
 
             Citizen citizen1 = new Citizen();
             citizen1.setFullName("Arben Hoxha");
             citizen1.setPersonalNumber("111111111");
             citizen1.setAddress("Tirane");
+            citizen1.setUser(user3);
 
             Citizen citizen2 = new Citizen();
             citizen2.setFullName("Elira Dervishi");
             citizen2.setPersonalNumber("222222222");
             citizen2.setAddress("Durres");
+            citizen2.setUser(user4);
 
             Citizen citizen3 = new Citizen();
             citizen3.setFullName("Bledi Kola");
             citizen3.setPersonalNumber("333333333");
             citizen3.setAddress("Vlore");
 
-            CitizenService.createCitizen(em, citizen1);
-            CitizenService.createCitizen(em, citizen2);
-            CitizenService.createCitizen(em, citizen3);
+            citizenService.createCitizen(citizen1);
+            citizenService.createCitizen(citizen2);
+            citizenService.createCitizen(citizen3);
 
             // ===============================
-            // 3. Register vehicles
+            // 4. Register vehicles
             // ===============================
 
             Vehicle vehicle1 = new Vehicle();
@@ -87,16 +134,15 @@ public class Main {
             vehicle3.setModel("A6");
             vehicle3.setPlateNumber("CC333CC");
 
-            VehicleService.registerVehicle(em, citizen1.getId(), vehicle1);
-            VehicleService.registerVehicle(em, citizen2.getId(), vehicle2);
-            VehicleService.registerVehicle(em, citizen3.getId(), vehicle3);
+            vehicleService.registerVehicle(citizen1.getId(), vehicle1);
+            vehicleService.registerVehicle(citizen2.getId(), vehicle2);
+            vehicleService.registerVehicle(citizen3.getId(), vehicle3);
 
             // ===============================
-            // 4. Create fines
+            // 5. Create fines
             // ===============================
 
-            FinesService.createFine(
-                    em,
+            finesService.createFine(
                     citizen1.getId(),
                     vehicle1.getId(),
                     police1.getId(),
@@ -104,8 +150,7 @@ public class Main {
                     5000.0
             );
 
-            FinesService.createFine(
-                    em,
+            finesService.createFine(
                     citizen2.getId(),
                     vehicle2.getId(),
                     police2.getId(),
@@ -113,8 +158,7 @@ public class Main {
                     3000.0
             );
 
-            FinesService.createFine(
-                    em,
+            finesService.createFine(
                     citizen3.getId(),
                     vehicle3.getId(),
                     police1.getId(),
@@ -123,74 +167,119 @@ public class Main {
             );
 
             // ===============================
-            // 5. Print all fines
+            // 6. Print all fines
             // ===============================
 
             System.out.println("\n===== ALL FINES =====");
-            FinesService.printAllFines(em);
+
+            printFines(finesService.getAllFines());
 
             // ===============================
-            // 6. Search by citizen
+            // 7. Search by citizen
             // ===============================
 
             System.out.println("\n===== FINES OF CITIZEN 1 =====");
-            FinesService.findByCitizen(em, citizen1.getId());
+
+            printFines(
+                    finesService.getFinesByCitizen(citizen1.getId())
+            );
 
             // ===============================
-            // 7. Search by plate number
+            // 8. Search by plate number
             // ===============================
 
             System.out.println("\n===== SEARCH BY PLATE =====");
-            FinesService.findByPlateNumber(em, "AA111AA");
+
+            printFines(
+                    finesService.getFinesByPlateNumber("AA111AA")
+            );
 
             // ===============================
-            // 8. Update reason
+            // 9. Update reason
             // ===============================
 
             System.out.println("\n===== UPDATE REASON =====");
-            FinesService.updateReason(em, 1L, "Dangerous speeding");
+
+            Fines firstFine = finesService.getAllFines().get(0);
+
+            finesService.updateReason(
+                    firstFine.getId(),
+                    "Dangerous speeding"
+            );
 
             // ===============================
-            // 9. Pay fine
+            // 10. Pay fine
             // ===============================
 
             System.out.println("\n===== PAY FINE =====");
-            FinesService.payFine(em, 1L);
+
+            finesService.payFine(firstFine.getId());
 
             // ===============================
-            // 10. Try to pay again
+            // 11. Try to pay again
             // ===============================
 
             System.out.println("\n===== PAY AGAIN =====");
-            FinesService.payFine(em, 1L);
+
+            finesService.payFine(firstFine.getId());
 
             // ===============================
-            // 11. Cancel unpaid fine
+            // 12. Cancel unpaid fine
             // ===============================
 
             System.out.println("\n===== CANCEL FINE =====");
-            FinesService.cancelFine(em, 2L);
+
+            List<Fines> allFines = finesService.getAllFines();
+
+            if (allFines.size() > 1) {
+                Fines secondFine = allFines.get(1);
+                finesService.cancelFine(secondFine.getId());
+
+                // ===============================
+                // 13. Try to pay cancelled fine
+                // ===============================
+
+                System.out.println("\n===== PAY CANCELLED FINE =====");
+
+                finesService.payFine(secondFine.getId());
+            }
 
             // ===============================
-            // 12. Try to pay cancelled fine
-            // ===============================
-
-            System.out.println("\n===== PAY CANCELLED FINE =====");
-            FinesService.payFine(em, 2L);
-
-            // ===============================
-            // 13. Print final status
+            // 14. Print final status
             // ===============================
 
             System.out.println("\n===== FINAL STATUS =====");
-            FinesService.printAllFines(em);
+
+            printFines(finesService.getAllFines());
 
         } finally {
 
-            em.close();
+            if (em.isOpen()) {
+                em.close();
+            }
+
             HibernateUtil.close();
 
             System.out.println("\nHibernate closed.");
+        }
+    }
+
+    private static void printFines(List<Fines> fines) {
+
+        if (fines == null || fines.isEmpty()) {
+            System.out.println("No fines found.");
+            return;
+        }
+
+        for (Fines fine : fines) {
+            System.out.println(
+                    "Fine ID: " + fine.getId()
+                            + ", Citizen: " + fine.getCitizen().getFullName()
+                            + ", Plate: " + fine.getVehicle().getPlateNumber()
+                            + ", Reason: " + fine.getReason()
+                            + ", Amount: " + fine.getAmount()
+                            + ", Status: " + fine.getStatus()
+            );
         }
     }
 }

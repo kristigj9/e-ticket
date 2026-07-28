@@ -1,27 +1,58 @@
 package org.internship.services;
 
-import jakarta.persistence.EntityManager;
-import org.internship.entity.*;
-import org.internship.repository.*;
+import org.internship.entity.Citizen;
+import org.internship.entity.FineStatus;
+import org.internship.entity.Fines;
+import org.internship.entity.Police;
+import org.internship.entity.Vehicle;
+import org.internship.repository.CitizensRepo;
+import org.internship.repository.FinesRepo;
+import org.internship.repository.PoliceRepo;
+import org.internship.repository.VehicleRepo;
 
 import java.time.LocalDate;
 import java.util.List;
 
 public class FinesService {
 
-    public static void createFine(EntityManager em,
-                                  Long citizenId,
-                                  Long vehicleId,
-                                  Long policeId,
-                                  String reason,
-                                  Double amount) {
+    private final FinesRepo finesRepo;
+    private final CitizensRepo citizensRepo;
+    private final VehicleRepo vehicleRepo;
+    private final PoliceRepo policeRepo;
 
-        Citizen citizen = CitizensRepo.findById(em, citizenId);
-        Vehicle vehicle = VehicleRepo.findById(em, vehicleId);
-        Police police = PoliceRepo.findById(em, policeId);
+    public FinesService(FinesRepo finesRepo,
+                        CitizensRepo citizensRepo,
+                        VehicleRepo vehicleRepo,
+                        PoliceRepo policeRepo) {
 
-        if (citizen == null || vehicle == null || police == null) {
-            System.out.println("Citizen, vehicle or police not found!");
+        this.finesRepo = finesRepo;
+        this.citizensRepo = citizensRepo;
+        this.vehicleRepo = vehicleRepo;
+        this.policeRepo = policeRepo;
+    }
+
+    public void createFine(Long citizenId,
+                           Long vehicleId,
+                           Long policeId,
+                           String reason,
+                           Double amount) {
+
+        Citizen citizen = citizensRepo.findById(citizenId);
+        Vehicle vehicle = vehicleRepo.findById(vehicleId);
+        Police police = policeRepo.findById(policeId);
+
+        if (citizen == null) {
+            System.out.println("Citizen not found.");
+            return;
+        }
+
+        if (vehicle == null) {
+            System.out.println("Vehicle not found.");
+            return;
+        }
+
+        if (police == null) {
+            System.out.println("Police not found.");
             return;
         }
 
@@ -34,41 +65,52 @@ public class FinesService {
         fine.setFineDate(LocalDate.now());
         fine.setStatus(FineStatus.UNPAID);
 
-        FinesRepo.create(em, fine);
+        finesRepo.create(fine);
 
         System.out.println("Fine created successfully.");
     }
 
-    public static void payFine(EntityManager em, Long fineId) {
-        Fines fine = FinesRepo.findById(em, fineId);
+    public List<Fines> getAllFines() {
+        return finesRepo.findAll();
+    }
+
+    public List<Fines> getFinesByCitizen(Long citizenId) {
+        return finesRepo.findByCitizenId(citizenId);
+    }
+
+    public List<Fines> getFinesByPlateNumber(String plateNumber) {
+        return finesRepo.findByPlateNumber(plateNumber);
+    }
+
+    public void payFine(Long fineId) {
+        Fines fine = finesRepo.findById(fineId);
 
         if (fine == null) {
-            System.out.println("Fine not found!");
+            System.out.println("Fine not found.");
             return;
         }
 
         if (fine.getStatus() == FineStatus.PAID) {
-            System.out.println("This fine is already paid.");
+            System.out.println("Fine is already paid.");
             return;
-
         }
 
         if (fine.getStatus() == FineStatus.CANCELLED) {
-            System.out.println("This fine is cancelled and cannot be paid.");
+            System.out.println("Cancelled fine cannot be paid.");
             return;
         }
 
         fine.setStatus(FineStatus.PAID);
-        FinesRepo.update(em, fine);
+        finesRepo.update(fine);
 
         System.out.println("Fine paid successfully.");
     }
 
-    public static void cancelFine(EntityManager em, Long fineId) {
-        Fines fine = FinesRepo.findById(em, fineId);
+    public void cancelFine(Long fineId) {
+        Fines fine = finesRepo.findById(fineId);
 
         if (fine == null) {
-            System.out.println("Fine not found!");
+            System.out.println("Fine not found.");
             return;
         }
 
@@ -77,64 +119,40 @@ public class FinesService {
             return;
         }
 
+        if (fine.getStatus() == FineStatus.CANCELLED) {
+            System.out.println("Fine is already cancelled.");
+            return;
+        }
+
         fine.setStatus(FineStatus.CANCELLED);
-        FinesRepo.update(em, fine);
+        finesRepo.update(fine);
 
         System.out.println("Fine cancelled successfully.");
     }
 
-    public static void printAllFines(EntityManager em) {
-        List<Fines> fines = FinesRepo.findAll(em);
-
-        for (Fines fine : fines) {
-            System.out.println(
-                    "Fine ID: " + fine.getId() +
-                            ", Citizen: " + fine.getCitizen().getFullName() +
-                            ", Plate: " + fine.getVehicle().getPlateNumber() +
-                            ", Reason: " + fine.getReason() +
-                            ", Amount: " + fine.getAmount() +
-                            ", Status: " + fine.getStatus()
-            );
-        }
-    }
-
-    public static void findByCitizen(EntityManager em, Long citizenId) {
-        for (Fines fine : FinesRepo.findAll(em)) {
-            if (fine.getCitizen().getId().equals(citizenId)) {
-                System.out.println(
-                        "ID: " + fine.getId() +
-                                ", Reason: " + fine.getReason() +
-                                ", Amount: " + fine.getAmount() +
-                                ", Status: " + fine.getStatus()
-                );
-            }
-        }
-    }
-
-    public static void findByPlateNumber(EntityManager em, String plateNumber) {
-        for (Fines fine : FinesRepo.findAll(em)) {
-            if (fine.getVehicle().getPlateNumber().equalsIgnoreCase(plateNumber)) {
-                System.out.println(
-                        "ID: " + fine.getId() +
-                                ", Plate: " + fine.getVehicle().getPlateNumber() +
-                                ", Reason: " + fine.getReason() +
-                                ", Amount: " + fine.getAmount() +
-                                ", Status: " + fine.getStatus()
-                );
-            }
-        }
-    }
-    public static void updateReason(EntityManager em, Long fineId, String newReason) {
-        Fines fine = FinesRepo.findById(em, fineId);
+    public void updateReason(Long fineId, String newReason) {
+        Fines fine = finesRepo.findById(fineId);
 
         if (fine == null) {
-            System.out.println("Fine not found!");
+            System.out.println("Fine not found.");
             return;
         }
 
         fine.setReason(newReason);
-        FinesRepo.update(em, fine);
+        finesRepo.update(fine);
 
         System.out.println("Fine reason updated successfully.");
+    }
+
+    public void deleteFine(Long fineId) {
+        Fines fine = finesRepo.findById(fineId);
+
+        if (fine == null) {
+            System.out.println("Fine not found.");
+            return;
+        }
+
+        finesRepo.delete(fineId);
+        System.out.println("Fine deleted successfully.");
     }
 }

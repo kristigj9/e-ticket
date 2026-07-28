@@ -16,11 +16,8 @@ public class Vehicle {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     private String plateNumber;
-
     private String brand;
-
     private String model;
 
     @ManyToOne

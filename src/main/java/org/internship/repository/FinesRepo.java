@@ -7,29 +7,35 @@ import java.util.List;
 
 public class FinesRepo {
 
-    public static void create(EntityManager em, Fines fine) {
+    private final EntityManager em;
+
+    public FinesRepo(EntityManager em) {
+        this.em = em;
+    }
+
+    public void create(Fines fine) {
         em.getTransaction().begin();
         em.persist(fine);
         em.getTransaction().commit();
     }
 
-    public static Fines findById(EntityManager em, Long id) {
+    public Fines findById(Long id) {
         return em.find(Fines.class, id);
     }
 
-    public static List<Fines> findAll(EntityManager em) {
+    public List<Fines> findAll() {
         return em.createQuery("FROM Fines", Fines.class).getResultList();
     }
 
-    public static void update(EntityManager em, Fines fine) {
+    public void update(Fines fine) {
         em.getTransaction().begin();
         em.merge(fine);
         em.getTransaction().commit();
     }
 
-    public static void delete(EntityManager em, Long id) {
+    public void delete(Long id) {
 
-        Fines fine = em.find(Fines.class, id);
+        Fines fine = findById(id);
 
         if (fine != null) {
             em.getTransaction().begin();
@@ -37,4 +43,6 @@ public class FinesRepo {
             em.getTransaction().commit();
         }
     }
+
+
 }

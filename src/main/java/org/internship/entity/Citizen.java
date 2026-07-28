@@ -15,11 +15,8 @@ public class Citizen {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     private String fullName;
-
     private String personalNumber;
-
     private String address;
 
     @OneToOne(cascade = CascadeType.ALL)

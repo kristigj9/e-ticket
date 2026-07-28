@@ -7,29 +7,34 @@ import java.util.List;
 
 public class VehicleRepo {
 
-    public static void create(EntityManager em, Vehicle vehicle) {
+    private final EntityManager em;
+
+    public VehicleRepo(EntityManager em) {
+        this.em = em;
+    }
+
+    public void create(Vehicle vehicle) {
         em.getTransaction().begin();
         em.persist(vehicle);
         em.getTransaction().commit();
     }
 
-    public static Vehicle findById(EntityManager em, Long id) {
+    public Vehicle findById(Long id) {
         return em.find(Vehicle.class, id);
     }
 
-    public static List<Vehicle> findAll(EntityManager em) {
+    public List<Vehicle> findAll() {
         return em.createQuery("FROM Vehicle", Vehicle.class).getResultList();
     }
 
-    public static void update(EntityManager em, Vehicle vehicle) {
+    public void update(Vehicle vehicle) {
         em.getTransaction().begin();
         em.merge(vehicle);
         em.getTransaction().commit();
     }
 
-    public static void delete(EntityManager em, Long id) {
-
-        Vehicle vehicle = em.find(Vehicle.class, id);
+    public void delete(Long id) {
+        Vehicle vehicle = findById(id);
 
         if (vehicle != null) {
             em.getTransaction().begin();
