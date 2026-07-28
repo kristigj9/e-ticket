@@ -44,5 +44,24 @@ public class FinesRepo {
         }
     }
 
+    public List<Fines> findByCitizenId(Long citizenId) {
+        return em.createQuery(
+                        "SELECT f FROM Fines f " +
+                                "WHERE f.citizen.id = :citizenId",
+                        Fines.class
+                )
+                .setParameter("citizenId", citizenId)
+                .getResultList();
+    }
+
+    public List<Fines> findByPlateNumber(String plateNumber) {
+        return em.createQuery(
+                        "SELECT f FROM Fines f " +
+                                "WHERE LOWER(f.vehicle.plateNumber) = LOWER(:plateNumber)",
+                        Fines.class
+                )
+                .setParameter("plateNumber", plateNumber)
+                .getResultList();
+    }
 
 }
